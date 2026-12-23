@@ -60,6 +60,18 @@ function Brand() {
   );
 }
 
+/** Author's mark: a little trail of paw prints signed by Thanh Kiều. */
+function Signature({ className }: { className?: string }) {
+  return (
+    <p className={cx("flex items-center gap-1.5 text-[11px] text-stone-400 dark:text-stone-500", className)} title="Made by Thanh Kiều">
+      <span aria-hidden="true" className="tracking-[0.2em] text-[#8a9a6b] opacity-80">🐾🐾</span>
+      <span>
+        Made by <span className="font-semibold text-[#5c6748] dark:text-[#b0b99a]">Thanh Kiều</span>
+      </span>
+    </p>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -136,11 +148,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             Your library stays in this browser. Nothing is synced.
           </p>
           <SleepingCat className="mx-3 mt-2 h-10 w-20 opacity-90" />
+          <Signature className="mx-3 mt-1" />
           </div>
         </nav>
       </aside>
       <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-6xl">{children}</div>
+        <footer className="mx-auto mt-16 flex max-w-6xl justify-center border-t border-stone-200/70 pt-5 dark:border-stone-800">
+          <Signature />
+        </footer>
       </main>
     </div>
   );

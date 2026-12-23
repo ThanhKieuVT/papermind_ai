@@ -8,6 +8,8 @@ import { ToastProvider } from "@/components/ui/Toast";
 export const metadata: Metadata = {
   title: { default: "PaperMind AI", template: "%s · PaperMind AI" },
   description: "Discover, read, understand, compare and study scientific papers.",
+  authors: [{ name: "Thanh Kiều" }],
+  creator: "Thanh Kiều",
 };
 
 // Self-hosted at build time by next/font (no runtime request to Google).
