@@ -47,6 +47,9 @@ export interface ProgrammeInfo {
   stipend?: KnownStipend;
   /** Where the stipend figure comes from, and what to keep in mind about it. */
   stipendSource?: { source: string; official: boolean; note?: Bi };
+  /** Where the PhD is done: named host institutions with their city, or a description for schemes. */
+  hosts: { name: string; place: Bi }[];
+  hostsNote?: Bi;
   /** How pay is set when the official page gives no figure. */
   payText?: Bi;
   durationYears?: number;
@@ -58,6 +61,8 @@ const f = (kind: FactKind, en: string, vi: string, source: string, official = tr
 
 export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
   ellis: {
+    hosts: [],
+    hostsNote: b("ELLIS units at universities and institutes across Europe; the list of advisors recruiting this year is on the application portal.", "Các ELLIS unit tại trường, viện khắp châu Âu; danh sách giáo sư tuyển năm nay có trên cổng nộp hồ sơ."),
     payText: b("Set by the host university's contract", "Theo hợp đồng của trường nhận bạn"),
     window: b("Closed · next call usually opens in October", "Đã đóng · đợt sau thường mở tháng 10"),
     requirements: [b("Two-page motivation letter + research statement", "Thư động lực 2 trang + research statement"), b("2–3 reference letters", "2–3 thư giới thiệu"), b("6-month exchange with co-advisor", "Trao đổi 6 tháng với GS đồng hướng dẫn")],
@@ -69,6 +74,7 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   "imprs-is": {
+    hosts: [{ name: "Max Planck Institute for Intelligent Systems", place: b("Tübingen & Stuttgart, Germany", "Tübingen & Stuttgart, Đức") }, { name: "University of Tübingen", place: b("Tübingen, Germany", "Tübingen, Đức") }, { name: "University of Stuttgart", place: b("Stuttgart, Germany", "Stuttgart, Đức") }],
     payText: b("≥ 75% of a German E13 salary (TVöD/TV-L)", "≥ 75% lương bậc E13 của Đức (TVöD/TV-L)"),
     window: b("Closed · portal usually open July–November", "Đã đóng · cổng thường mở tháng 7–11"),
     ranking: { text: b("Univ. Tübingen: QS 2027 #=230", "ĐH Tübingen: QS 2027 hạng =230"), source: "https://www.topuniversities.com/universities/eberhard-karls-universitat-tubingen", official: true },
@@ -81,6 +87,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     durationYears: 3,
   },
   cls: {
+    hosts: [{ name: "ETH Zürich", place: b("Zürich, Switzerland", "Zürich, Thuỵ Sĩ") }, { name: "Max Planck Institute for Intelligent Systems", place: b("Tübingen & Stuttgart, Germany", "Tübingen & Stuttgart, Đức") }, { name: "ELLIS Institute Tübingen", place: b("Tübingen, Germany", "Tübingen, Đức") }],
+    hostsNote: b("PhD degree from ETH Zürich; time split between Zürich and Germany.", "Bằng PhD do ETH Zürich cấp; thời gian chia giữa Zürich và Đức."),
     window: b("Closed · applications September–October each year", "Đã đóng · nộp tháng 9–10 hằng năm"),
     ranking: { text: b("ETH Zürich: QS 2027 #=8", "ETH Zürich: QS 2027 hạng =8"), source: "https://www.topuniversities.com/universities/eth-zurich", official: true },
     requirements: [b("Excellent master's", "Thạc sĩ loại xuất sắc"), b("Reference letters", "Thư giới thiệu"), b("2–5 min research video (long-list)", "Video nghiên cứu 2–5 phút (vòng 2)")],
@@ -91,6 +99,7 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   mbzuai: {
+    hosts: [{ name: "MBZUAI", place: b("Masdar City, Abu Dhabi, UAE", "Masdar City, Abu Dhabi, UAE") }],
     window: b("Closed 15 Dec 2026 · results by 31 Mar 2027", "Đã đóng 15/12/2026 · kết quả trước 31/3/2027"),
     ranking: { text: b("≈ #10 worldwide on CSRankings for AI fields (as stated by MBZUAI, Feb 2026)", "≈ hạng 10 thế giới trên CSRankings về AI (MBZUAI tự công bố, 2/2026)"), source: "https://mbzuai.ac.ae/ar/?p=30585", official: false },
     stipend: { amount: 17500, amountMax: null, currency: "AED", period: "month", basis: "unknown" },
@@ -105,6 +114,7 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   kaust: {
+    hosts: [{ name: "KAUST", place: b("Thuwal, Saudi Arabia (Red Sea coast)", "Thuwal, Ả Rập Xê-út (bờ Biển Đỏ)") }],
     window: b("Open · round 2 closes 3 Jan 2027", "Đang mở · đợt 2 hạn 3/1/2027"),
     ranking: { text: b("QS by subject 2026: world top 100 in 8 subjects", "QS theo ngành: top 100 thế giới ở 8 ngành"), source: "https://www.kaust.edu.sa/news/kaust-world-top-100-eight-subjects-saudi-arabia-leads-four", official: true },
     stipendSource: { source: "https://admissions.kaust.edu.sa/fees-funding", official: true, note: b("Plus tuition, housing and insurance.", "Chưa kể học phí, nhà ở và bảo hiểm được trả riêng.") },
@@ -121,6 +131,7 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 25000, amountMax: 30000, currency: "USD", period: "year", basis: "unknown" },
   },
   ista: {
+    hosts: [{ name: "ISTA", place: b("Klosterneuburg, near Vienna, Austria", "Klosterneuburg, gần Vienna, Áo") }],
     window: b("Open · closes 8 Jan 2027", "Đang mở · hạn 8/1/2027"),
     requirements: [b("Bachelor's or master's", "Cử nhân hoặc thạc sĩ"), b("Statement of purpose", "Statement of purpose"), b("Transcripts (English + original)", "Bảng điểm (tiếng Anh + bản gốc)"), b("CV", "CV"), b("Reference letters", "Thư giới thiệu")],
     stipend: { amount: 3053, amountMax: 3673, currency: "EUR", period: "month", basis: "gross" },
@@ -137,6 +148,7 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   oist: {
+    hosts: [{ name: "OIST", place: b("Onna, Okinawa, Japan", "Onna, Okinawa, Nhật Bản") }],
     window: b("Closed · next round opens around late July", "Đã đóng · đợt sau mở khoảng cuối tháng 7"),
     ranking: { text: b("ARWU 2026: #401–500", "ARWU (Thượng Hải) 2026: hạng 401–500"), source: "https://www.shanghairanking.com/universities/okinawa-institute-of-science-and-technology-graduate-university", official: true },
     requirements: [b("Bachelor's or master's", "Cử nhân hoặc thạc sĩ"), b("Statement of purpose (≤800 words)", "Statement of purpose (≤800 từ)"), b("2–5 recommendation letters", "2–5 thư giới thiệu"), b("TOEFL/IELTS if needed", "TOEFL/IELTS nếu cần"), b("Fee JPY 5,000", "Lệ phí 5.000 yên")],
@@ -151,6 +163,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     durationYears: 5,
   },
   singa: {
+    hosts: [],
+    hostsNote: b("PhD at a Singapore university, research at an A*STAR institute.", "Học PhD tại một trường ở Singapore, nghiên cứu ở viện A*STAR."),
     window: b("Past pattern: 1 June and 1 December", "Theo các năm trước: hạn 1/6 và 1/12"),
     stipend: { amount: 2700, amountMax: null, currency: "SGD", period: "month", basis: "unknown" },
     stipendSource: { source: "https://www.universite-paris-saclay.fr/sites/default/files/2023-09/astar_international_awards_-_july_2023.pdf", official: false, note: b("2023 figure.", "Số liệu năm 2023.") },
@@ -160,6 +174,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   msca: {
+    hosts: [],
+    hostsNote: b("Universities, institutes and companies in each EU-funded network, in EU and associated countries.", "Trường, viện, công ty trong từng mạng lưới do EU tài trợ, ở các nước EU và liên kết."),
     window: b("Each position has its own deadline (EURAXESS)", "Mỗi vị trí có hạn riêng (EURAXESS)"),
     stipend: { amount: 4960, amountMax: null, currency: "EUR", period: "month", basis: "gross" },
     stipendSource: { source: "https://www.horizon-europe.gouv.fr/programme-de-travail-amsc-2026-2027-les-nouveautes-42527", official: true, note: b("EUR 4,250 living + EUR 710 mobility, gross employer cost before the country coefficient; take-home pay is lower.", "4.250 € sinh hoạt + 710 € di chuyển, là chi phí gộp trước hệ số nước; lương thực nhận thấp hơn.") },
@@ -170,6 +186,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   daad: {
+    hosts: [],
+    hostsNote: b("A German university or research institute that accepts you.", "Một trường đại học hoặc viện nghiên cứu ở Đức nhận bạn."),
     window: b("Online applications paused (DAAD IT incident)", "Tạm dừng nộp trực tuyến (sự cố IT của DAAD)"),
     stipendSource: { source: "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=57135739", official: false },
     facts: [
@@ -180,6 +198,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 1300, amountMax: null, currency: "EUR", period: "month", basis: "unknown" },
   },
   swiss: {
+    hosts: [],
+    hostsNote: b("A Swiss public university (incl. ETH Zürich and EPFL) with a professor who agrees to supervise you.", "Một trường công lập ở Thuỵ Sĩ (kể cả ETH Zürich, EPFL) có giáo sư đồng ý hướng dẫn."),
     window: b("Closed for Vietnam (24 Nov 2026)", "Đã đóng cho Việt Nam (24/11/2026)"),
     requirements: [b("Master's degree", "Đã có bằng thạc sĩ"), b("Age 35 or under", "Tối đa 35 tuổi")],
     stipendSource: { source: "https://www.sbfi.admin.ch/scholarships_en", official: true },
@@ -190,6 +210,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 2450, amountMax: null, currency: "CHF", period: "month", basis: "unknown" },
   },
   eiffel: {
+    hosts: [],
+    hostsNote: b("A French university or grande école, which nominates you.", "Một trường đại học hoặc grande école ở Pháp, trường đó đề cử bạn."),
     window: b("Through a French university · ask its internal deadline", "Qua trường ở Pháp · hỏi hạn nội bộ của trường"),
     stipendSource: { source: "https://www.campusfrance.org/en/the-france-excellence-eiffel-scholarship-program", official: true, note: b("Tuition not covered.", "Không gồm học phí.") },
     facts: [
@@ -200,6 +222,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 2000, amountMax: null, currency: "EUR", period: "month", basis: "unknown" },
   },
   mext: {
+    hosts: [],
+    hostsNote: b("A Japanese university you list in the application.", "Một trường đại học Nhật mà bạn chọn trong hồ sơ."),
     window: b("Next embassy round around April–May 2027", "Đợt Đại sứ quán sau: khoảng tháng 4–5/2027"),
     requirements: [b("Embassy recommendation", "Đại sứ quán tiến cử"), b("Health certificate", "Giấy khám sức khoẻ"), b("Recommendation letter", "Thư giới thiệu")],
     stipend: { amount: 145000, amountMax: null, currency: "JPY", period: "month", basis: "unknown" },
@@ -211,6 +235,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   gks: {
+    hosts: [],
+    hostsNote: b("A Korean university from NIIED's list for that year.", "Một trường ở Hàn Quốc trong danh sách NIIED năm đó."),
     window: b("Usually February–March", "Thường nộp tháng 2–3"),
     requirements: [b("Under 40", "Dưới 40 tuổi"), b("Bachelor's or master's", "Đã có cử nhân / thạc sĩ"), b("1 year of Korean first", "Học tiếng Hàn 1 năm trước")],
     stipend: { amount: 1000000, amountMax: null, currency: "KRW", period: "month", basis: "unknown" },
@@ -224,6 +250,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     durationYears: 4,
   },
   csc: {
+    hosts: [],
+    hostsNote: b("A Chinese university that takes Chinese Government Scholarship students.", "Một trường ở Trung Quốc nhận sinh viên học bổng Chính phủ."),
     window: b("Per university · mostly January–March 2027", "Theo từng trường · phần lớn tháng 1–3/2027"),
     stipendSource: { source: "https://www.scholarshipsads.com/chinese-government-scholarship-hainan-normal-university", official: false },
     facts: [
@@ -233,6 +261,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 3500, amountMax: null, currency: "CNY", period: "month", basis: "unknown" },
   },
   hkpfs: {
+    hosts: [{ name: "HKU", place: b("Hong Kong", "Hồng Kông") }, { name: "CUHK", place: b("Hong Kong", "Hồng Kông") }, { name: "HKUST", place: b("Hong Kong", "Hồng Kông") }, { name: "PolyU", place: b("Hong Kong", "Hồng Kông") }, { name: "CityUHK", place: b("Hong Kong", "Hồng Kông") }, { name: "HKBU", place: b("Hong Kong", "Hồng Kông") }, { name: "Lingnan University", place: b("Hong Kong", "Hồng Kông") }, { name: "EdUHK", place: b("Hong Kong", "Hồng Kông") }],
+    hostsNote: b("The eight UGC-funded universities in Hong Kong.", "Tám trường đại học công lập (UGC) ở Hồng Kông."),
     window: b("Closed 1 Dec 2026", "Đã đóng 1/12/2026"),
     stipendSource: { source: "https://www.cityu.edu.hk/cc/programmes/research-degree-programmes/hong-kong-phd-fellowship-scheme", official: true, note: b("Plus HK$14,400 a year for travel.", "Cộng 14.400 HKD/năm đi hội nghị.") },
     facts: [
@@ -244,6 +274,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     durationYears: 3,
   },
   taiwan: {
+    hosts: [],
+    hostsNote: b("A university in Taiwan recognised by the Ministry of Education.", "Một trường ở Đài Loan được Bộ Giáo dục công nhận."),
     window: b("2027 call not yet published (last closed 31 Mar)", "Đợt 2027 chưa công bố (đợt trước đóng 31/3)"),
     stipendSource: { source: "https://www.roc-taiwan.org/uploads/sites/172/2026/01/2026-Taiwan-Scholarship-Guidelines.pdf", official: true },
     facts: [
@@ -253,6 +285,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 20000, amountMax: null, currency: "TWD", period: "month", basis: "unknown" },
   },
   rtp: {
+    hosts: [],
+    hostsNote: b("An Australian university; each university awards its own RTP places.", "Một trường ở Úc; mỗi trường tự xét suất RTP."),
     window: b("Per university, with the PhD application", "Theo từng trường, cùng hồ sơ PhD"),
     stipendSource: { source: "https://www.education.gov.au/research-block-grants/research-training-program", official: true, note: b("Federal minimum; many universities pay more.", "Mức sàn; nhiều trường trả cao hơn.") },
     facts: [
@@ -262,6 +296,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     stipend: { amount: 34315, amountMax: null, currency: "AUD", period: "year", basis: "unknown" },
   },
   fulbright: {
+    hosts: [],
+    hostsNote: b("A U.S. university hosts your 6–10 months of research; you stay enrolled in Vietnam.", "Một trường ở Mỹ nhận bạn nghiên cứu 6–10 tháng; bạn vẫn học tiến sĩ ở Việt Nam."),
     window: b("Closed · last deadline 15 May", "Đã đóng · hạn đợt trước 15/5"),
     requirements: [b("Master's degree", "Có bằng thạc sĩ"), b("PhD student in Vietnam", "Đang học tiến sĩ tại Việt Nam"), b("IELTS 5.5 / TOEFL iBT 51", "IELTS 5.5 / TOEFL iBT 51"), b("Research proposal 3–5 pages", "Đề cương 3–5 trang"), b("Essay 1,000 words", "Bài luận 1.000 từ"), b("3 recommendation letters", "3 thư giới thiệu")],
     facts: [
@@ -272,6 +308,8 @@ export const PROGRAMME_INFO: Record<string, ProgrammeInfo> = {
     ],
   },
   vinif: {
+    hosts: [],
+    hostsNote: b("A university or research institute in Vietnam.", "Một trường hoặc viện nghiên cứu ở Việt Nam."),
     window: b("Yearly call on vinif.org", "Thông báo hằng năm trên vinif.org"),
     facts: [
       f("status", "VinIF runs master's and doctoral scholarships every year for science, technology, engineering, medicine, economics and education at Vietnamese institutions; amounts and dates are set in each year's call.", "VinIF có học bổng thạc sĩ, tiến sĩ trong nước hằng năm cho khoa học, công nghệ, kỹ thuật, y, kinh tế, giáo dục; số tiền và hạn nộp ghi trong thông báo từng năm.", "https://vinif.org/en/"),

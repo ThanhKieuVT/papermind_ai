@@ -58,6 +58,7 @@ function ProgrammeCard({ p, t, fx, lang, now, place, onTrack }: { p: Programme; 
   const f = t.finder;
   const info = PROGRAMME_INFO[p.id];
   const [open, setOpen] = useState(false);
+  const [showHosts, setShowHosts] = useState(false);
   const next = nextOpenDeadline(p.id, now);
   const days = next && now ? Math.ceil((new Date(next.at).getTime() - now.getTime()) / 86_400_000) : 0;
   const fmtDate = (d: string) => new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(new Date(`${d}T12:00:00`));
@@ -73,6 +74,35 @@ function ProgrammeCard({ p, t, fx, lang, now, place, onTrack }: { p: Programme; 
     <li className="flex flex-col rounded-xl p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
       <p className="font-semibold text-stone-900 dark:text-white">{p.name}</p>
       <p className="text-xs text-stone-500">{p.provider} · {place}</p>
+      {info && (info.hosts.length > 0 || info.hostsNote) && (
+        <div className="mt-2 text-sm">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-stone-400">🏫 {f.where}</span>
+          {info.hosts.length > 0 && (
+            <ul className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+              {(showHosts ? info.hosts : info.hosts.slice(0, 3)).map((h) => (
+                <li key={h.name}>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.name} ${h.place.en}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={f.onMap}
+                    className="hover:underline"
+                  >
+                    <span className="font-medium text-stone-800 dark:text-stone-100">{h.name}</span>
+                    <span className="text-stone-500"> · 📍 {h.place[lang]}</span>
+                  </a>
+                </li>
+              ))}
+              {info.hosts.length > 3 && !showHosts && (
+                <li>
+                  <button type="button" className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setShowHosts(true)}>{f.moreHosts(info.hosts.length - 3)}</button>
+                </li>
+              )}
+            </ul>
+          )}
+          {info.hostsNote && <p className="mt-0.5 text-xs text-stone-500">{info.hostsNote[lang]}</p>}
+        </div>
+      )}
 
       <dl className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Tile label={f.sumMoney} tone="money">

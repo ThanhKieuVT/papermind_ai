@@ -228,6 +228,7 @@ describe("scholarship programmes", () => {
         expect(info!.stipendSource?.source.startsWith("https://"), p.id).toBe(true);
       }
       expect(info!.window.en && info!.window.vi, p.id).toBeTruthy();
+      expect(info!.hosts.length > 0 || Boolean(info!.hostsNote), `${p.id} has a place`).toBe(true);
       for (const r of info!.requirements ?? []) expect(r.en && r.vi, p.id).toBeTruthy();
       if (info!.ranking) expect(info!.ranking.source.startsWith("https://")).toBe(true);
     }

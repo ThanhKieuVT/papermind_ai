@@ -316,7 +316,7 @@ export function PhdView() {
               const info = PROGRAMME_INFO[p.id];
               setEditing({
                 ...base,
-                university: p.provider,
+                university: info?.hosts.length === 1 ? info.hosts[0]!.name : p.provider,
                 program: p.name,
                 country: p.countries.filter((c) => c !== "EU").map((c) => new Intl.DisplayNames([t.locale], { type: "region" }).of(c) ?? c).join(", "),
                 url: p.url,
