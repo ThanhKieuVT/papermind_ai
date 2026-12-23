@@ -3,7 +3,7 @@ import type { Paper, SearchParams, SearchResult } from "@/types/paper";
 import { ApiError } from "@/lib/api/errors";
 import { dedupePapers, normalizeDoi, normalizeOpenAlexId } from "@/lib/utils/identifiers";
 
-const OPENALEX_BASE = "https://api.openalex.org";
+export const OPENALEX_BASE = "https://api.openalex.org";
 const SELECT_FIELDS = [
   "id",
   "doi",
@@ -125,14 +125,14 @@ export function normalizeSearchResponse(raw: unknown, page: number, perPage: num
   return { papers: dedupePapers(papers), total: parsed.data.meta.count, page, perPage };
 }
 
-interface ClientOptions {
+export interface ClientOptions {
   apiKey?: string | undefined;
   mailto?: string | undefined;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }
 
-function withAuth(url: URL, opts: ClientOptions): URL {
+export function withAuth(url: URL, opts: ClientOptions): URL {
   if (opts.apiKey) url.searchParams.set("api_key", opts.apiKey);
   if (opts.mailto) url.searchParams.set("mailto", opts.mailto);
   return url;
@@ -157,7 +157,7 @@ export function buildSearchUrl(params: SearchParams, opts: ClientOptions = {}): 
   return withAuth(url, opts);
 }
 
-async function fetchJson(url: URL, opts: ClientOptions): Promise<unknown> {
+export async function fetchJson(url: URL, opts: ClientOptions): Promise<unknown> {
   const fetchImpl = opts.fetchImpl ?? fetch;
   let response: Response;
   try {

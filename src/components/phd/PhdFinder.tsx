@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import type { GroupAuthor, ResearchGroups } from "@/lib/api/groups";
+import { PHD_COUNTRIES, portalLinks } from "@/lib/phd/portals";
+import type { PhdText } from "@/lib/phd/i18n";
+import { Alert, Button, Card, Spinner, inputClass, labelClass } from "@/components/ui/primitives";
+import { IconExternal, IconSearch } from "@/components/ui/icons";
+
+function countryName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+type GroupsState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ResearchGroups };
+
+export function PhdFinder({ t, initialTopic, onSave }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void }) {
+  const f = t.finder;
+  const [topic, setTopic] = useState(initialTopic);
+  const [country, setCountry] = useState("");
+  const [query, setQuery] = useState<{ topic: string; country: string } | null>(null);
+  const [groups, setGroups] = useState<GroupsState>({ status: "idle" });
+
+  useEffect(() => {
+    if (initialTopic) setTopic(initialTopic);
+  }, [initialTopic]);
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    setGroups({ status: "loading" });
+    const p = new URLSearchParams({ topic: query.topic });
+    if (query.country) p.set("country", query.country);
+    fetch(`/api/phd/groups?${p.toString()}`, { signal: controller.signal })
+      .then(async (r) => {
+        const body: unknown = await r.json();
+        if (!r.ok) throw new Error((body as { error?: { message?: string } })?.error?.message ?? "Search failed.");
+        setGroups({ status: "ready", data: body as ResearchGroups });
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) setGroups({ status: "error", message: e instanceof Error ? e.message : String(e) });
+      });
+    return () => controller.abort();
+  }, [query]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (topic.trim().length >= 2) setQuery({ topic: topic.trim(), country });
+  };
+
+  const name = (code: string | null) => (code ? countryName(code, t.locale) : "");
+  const links = query ? portalLinks(query.topic, query.country ? countryName(query.country, "en") : null, query.country || null) : [];
+  const saveAuthor = (a: GroupAuthor) => onSave({ university: a.institution ?? "", supervisor: a.name, country: name(a.country), topic: query?.topic ?? "" });
+
+  return (
+    <Card className="mb-6 !p-4 sm:!p-5">
+      <h2 className="flex items-center gap-2 font-semibold"><IconSearch size={18} /> {f.title}</h2>
+      <p className="mt-1 text-sm text-stone-500">{f.hint}</p>
+      <form onSubmit={submit} className="mt-3 grid gap-3 md:grid-cols-[1fr_14rem_auto] md:items-end">
+        <div>
+          <label htmlFor="finder-topic" className={labelClass}>{f.topic}</label>
+          <input id="finder-topic" className={inputClass} maxLength={100} value={topic} placeholder={f.topicPlaceholder} onChange={(e) => setTopic(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="finder-country" className={labelClass}>{f.country}</label>
+          <select id="finder-country" className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">{f.anyCountry}</option>
+            {PHD_COUNTRIES.map((c) => ({ c, n: countryName(c, t.locale) })).sort((a, b) => a.n.localeCompare(b.n, t.locale)).map(({ c, n }) => <option key={c} value={c}>{n}</option>)}
+          </select>
+        </div>
+        <Button type="submit" disabled={topic.trim().length < 2}>{f.search}</Button>
+      </form>
+
+      {query && (
+        <>
+          <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-stone-400">{f.portals}</p>
+          <div className="flex flex-wrap gap-2">
+            {links.map((l) => (
+              <a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-stone-700 ring-1 ring-inset ring-stone-200 transition hover:ring-brand-400 dark:bg-stone-900 dark:text-stone-200 dark:ring-stone-700">
+                {l.name} <span className="text-xs font-normal text-stone-400">{f.note[l.note]}</span> <IconExternal size={13} />
+              </a>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-stone-400">{f.portalsHint}</p>
+
+          <div className="mt-5">
+            {groups.status === "loading" && <Spinner label={f.loading} />}
+            {groups.status === "error" && <Alert tone="warning">{groups.message}</Alert>}
+            {groups.status === "ready" && (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{f.groups(groups.data.sinceYear)}</p>
+                <p className="mt-1 text-xs text-stone-400">{f.groupsHint}</p>
+                {groups.data.method === "topics" && <p className="mt-1 text-xs text-stone-400">{f.byTopics(groups.data.matchedTopics.join(", "))}</p>}
+                {groups.data.authors.length === 0 && groups.data.institutions.length === 0 ? (
+                  <p className="mt-3 text-sm text-stone-500">{f.none}</p>
+                ) : (
+                  <div className="mt-3 grid gap-5 lg:grid-cols-[2fr_1fr]">
+                    <div>
+                      <p className="mb-1 text-sm font-semibold">{f.researchers}</p>
+                      <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+                        {groups.data.authors.map((a) => (
+                          <li key={a.id} className="py-2 text-sm">
+                            <div className="min-w-0">
+                              <p className="font-medium text-stone-900 dark:text-white">{a.name}</p>
+                              <p className="text-xs text-stone-500">
+                                {[a.institution, name(a.country)].filter(Boolean).join(" · ") || "—"} · {f.works(a.works)}{a.hIndex ? ` · ${f.hIndex(a.hIndex)}` : ""}
+                              </p>
+                            </div>
+                            <span className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                              <a className="font-medium text-brand-700 hover:underline dark:text-brand-300" target="_blank" rel="noopener noreferrer" href={`https://scholar.google.com/scholar?q=${encodeURIComponent(`author:"${a.name}" ${query.topic}`)}`}>{f.scholar}</a>
+                              <a className="font-medium text-brand-700 hover:underline dark:text-brand-300" target="_blank" rel="noopener noreferrer" href={a.url}>{f.profile}</a>
+                              <Button size="sm" variant="secondary" onClick={() => saveAuthor(a)}>+ {f.save}</Button>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="mb-1 text-sm font-semibold">{f.institutions}</p>
+                      <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+                        {groups.data.institutions.map((i) => (
+                          <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                            <a href={i.url} target="_blank" rel="noopener noreferrer" className="min-w-0 hover:underline">
+                              <span className="block truncate font-medium">{i.name}</span>
+                              <span className="block text-xs text-stone-500">{name(i.country)}</span>
+                            </a>
+                            <span className="whitespace-nowrap text-xs text-stone-500">{f.works(i.works)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}

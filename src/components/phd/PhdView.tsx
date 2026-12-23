@@ -19,6 +19,7 @@ import { IconDownload, IconExternal, IconSearch, IconUpload } from "@/components
 import { Countdown } from "@/components/venues/VenueParts";
 import { PhdForm, emptyOffer } from "@/components/phd/PhdForm";
 import { FxPanel, VndLine, type Fx } from "@/components/phd/Fx";
+import { PhdFinder } from "@/components/phd/PhdFinder";
 import { useFxOverrides, useFxRates } from "@/hooks/useFx";
 
 const TZ_KEY = "papermind:venue-timezone";
@@ -296,10 +297,19 @@ export function PhdView() {
             </div>
           </div>
 
-          {statuses.length === 0 && (
+          {visible.length === 0 && text.trim() && <Alert tone="info" className="mb-4">{t.finder.noSaved(text.trim())}</Alert>}
+          <PhdFinder
+            t={t}
+            initialTopic={visible.length === 0 ? text.trim() : ""}
+            onSave={(a) => {
+              setIsNew(true);
+              setEditing({ ...emptyOffer(t), university: a.university, supervisor: a.supervisor, country: a.country, program: a.topic, notes: "" });
+            }}
+          />
+
+          {statuses.length === 0 && !text.trim() && (
             <EmptyState title={t.emptyTitle} action={<Button onClick={() => { setIsNew(true); setEditing(emptyOffer(t)); }}>+ {t.add}</Button>}>{t.emptyBody}</EmptyState>
           )}
-          {statuses.length > 0 && visible.length === 0 && <EmptyState title={t.noMatch} />}
 
           {state.offers.some((o) => o.stipendInfo.amount !== null) && <FxPanel offers={state.offers} fx={fx} onOverride={setOverride} t={t} />}
 
