@@ -191,3 +191,20 @@ describe("topic spelling", () => {
     expect(suggestTopic("Zebrafish")).toBeNull();
   });
 });
+
+describe("scholarship programmes", () => {
+  it("matches programmes to the topic and country", async () => {
+    const { PROGRAMMES, matchProgrammes, topicField } = await import("@/lib/phd/programmes");
+    expect(topicField("Computer sciensce")).toBe("cs");
+    expect(topicField("marine biology")).toBe("stem");
+    expect(topicField("history of art")).toBe("any");
+    const cs = matchProgrammes("Computer science", null);
+    expect(cs[0]!.field).toBe("cs");
+    expect(cs.map((p) => p.id)).toEqual(expect.arrayContaining(["ellis", "daad", "kaust", "mext"]));
+    expect(matchProgrammes("history of art", null).some((p) => p.field === "cs")).toBe(false);
+    expect(matchProgrammes("computer vision", "NL").map((p) => p.id)).toEqual(["ellis", "msca"]);
+    expect(matchProgrammes("computer vision", "JP").map((p) => p.id)).toEqual(["oist", "mext"]);
+    expect(PROGRAMMES.every((p) => p.url.startsWith("https://") && p.note.vi && p.note.en)).toBe(true);
+    expect(new Set(PROGRAMMES.map((p) => p.id)).size).toBe(PROGRAMMES.length);
+  });
+});

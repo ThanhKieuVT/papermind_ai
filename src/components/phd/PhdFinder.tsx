@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { GroupAuthor, ResearchGroups } from "@/lib/api/groups";
 import { PHD_COUNTRIES, portalLinks } from "@/lib/phd/portals";
 import { suggestTopic } from "@/lib/phd/spell";
+import { matchProgrammes, type Programme } from "@/lib/phd/programmes";
 import type { PhdText } from "@/lib/phd/i18n";
 import { Alert, Button, Card, Spinner, cx, inputClass, labelClass } from "@/components/ui/primitives";
 import { IconExternal, IconSearch } from "@/components/ui/icons";
@@ -18,13 +19,15 @@ function countryName(code: string, locale: string): string {
 
 type GroupsState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ResearchGroups };
 
-export function PhdFinder({ t, initialTopic, onSave, onPaste }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void; onPaste: (text: string) => void }) {
+export function PhdFinder({ t, initialTopic, onSave, onPaste, onTrack }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void; onPaste: (text: string) => void; onTrack: (p: Programme) => void }) {
   const f = t.finder;
   const [topic, setTopic] = useState(initialTopic);
   const [country, setCountry] = useState("");
   const [query, setQuery] = useState<{ topic: string; country: string } | null>(null);
   const [groups, setGroups] = useState<GroupsState>({ status: "idle" });
   const [pasted, setPasted] = useState("");
+  const [allProgrammes, setAllProgrammes] = useState(false);
+  const lang = t.locale.startsWith("vi") ? "vi" : "en";
   const suggestion = query ? suggestTopic(query.topic) : null;
   const runWith = (value: string) => {
     setTopic(value);
@@ -90,7 +93,41 @@ export function PhdFinder({ t, initialTopic, onSave, onPaste }: { t: PhdText; in
 
       {query && (
         <>
-          <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-stone-400">{f.portals}</p>
+          {(() => {
+            const programmes = matchProgrammes(suggestion ?? query.topic, query.country || null);
+            const shown = allProgrammes ? programmes : programmes.slice(0, 6);
+            return (
+              <div className="mt-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{f.scholarships(programmes.length)}</p>
+                <p className="mt-1 text-xs text-stone-400">{programmes.length ? f.scholarshipsHint : f.scholarshipsNone}</p>
+                <ul className="mt-3 grid gap-3 md:grid-cols-2">
+                  {shown.map((p) => (
+                    <li key={p.id} className="flex flex-col rounded-xl p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
+                      <p className="font-semibold text-stone-900 dark:text-white">{p.name}</p>
+                      <p className="text-xs text-stone-500">{p.provider} · {p.countries.map((c) => (c === "EU" ? (lang === "vi" ? "châu Âu" : "Europe") : name(c))).join(", ")}</p>
+                      <p className="mt-1.5 flex-1 text-sm text-stone-600 dark:text-stone-300">{p.note[lang]}</p>
+                      <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                        <span className="rounded-full bg-[#e9ecdf] px-2 py-0.5 font-medium text-[#3d4432] dark:bg-[#2a3022] dark:text-[#dfe4d2]">{p.fullyFunded ? f.fullyFunded : f.partlyFunded}</span>
+                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600 dark:bg-stone-800 dark:text-stone-300">{f.fit[p.field]}</span>
+                        {p.covers.map((c) => <span key={c} className="rounded-full px-2 py-0.5 text-stone-500 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">✓ {t.money.cover[c]}</span>)}
+                      </p>
+                      <p className="mt-2 flex items-center gap-3 text-xs">
+                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300">{f.official} <IconExternal size={13} /></a>
+                        <Button size="sm" variant="secondary" onClick={() => onTrack(p)}>+ {f.track}</Button>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                {programmes.length > 6 && (
+                  <button type="button" className="mt-2 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setAllProgrammes((v) => !v)}>
+                    {allProgrammes ? f.showLess : f.showAll(programmes.length)}
+                  </button>
+                )}
+              </div>
+            );
+          })()}
+
+          <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wider text-stone-400">{f.portals}</p>
           <div className="flex flex-wrap gap-2">
             {links.map((l) => (
               <a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer"

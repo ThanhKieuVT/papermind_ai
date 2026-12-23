@@ -307,6 +307,21 @@ export function PhdView() {
               setPasteText("");
               setEditing({ ...emptyOffer(t), university: a.university, supervisor: a.supervisor, country: a.country, program: a.topic, notes: "" });
             }}
+            onTrack={(p) => {
+              setIsNew(true);
+              setPasteText("");
+              const base = emptyOffer(t);
+              setEditing({
+                ...base,
+                university: p.provider,
+                program: p.name,
+                country: p.countries.filter((c) => c !== "EU").map((c) => new Intl.DisplayNames([t.locale], { type: "region" }).of(c) ?? c).join(", "),
+                url: p.url,
+                funding: p.fullyFunded ? "full" : "unknown",
+                covers: p.covers,
+                notes: p.note[lang],
+              });
+            }}
             onPaste={(text) => {
               setIsNew(true);
               setPasteText(text);
