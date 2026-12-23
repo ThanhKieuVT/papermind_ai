@@ -223,7 +223,13 @@ describe("scholarship programmes", () => {
         expect(fact.text.en.length > 10 && fact.text.vi.length > 10, p.id).toBe(true);
       }
       for (const d of info!.deadlines ?? []) expect(deadlineAt(d), `${p.id} ${d.date}`).not.toBeNull();
-      if (info!.stipend) expect(info!.stipend.amount).toBeGreaterThan(0);
+      if (info!.stipend) {
+        expect(info!.stipend.amount).toBeGreaterThan(0);
+        expect(info!.stipendSource?.source.startsWith("https://"), p.id).toBe(true);
+      }
+      expect(info!.window.en && info!.window.vi, p.id).toBeTruthy();
+      for (const r of info!.requirements ?? []) expect(r.en && r.vi, p.id).toBeTruthy();
+      if (info!.ranking) expect(info!.ranking.source.startsWith("https://")).toBe(true);
     }
     expect(PROGRAMME_INFO.kaust!.deadlines![0]!.date).toBe("2027-01-03");
     expect(PROGRAMME_INFO.ista!.deadlines![0]).toMatchObject({ date: "2027-01-08", time: "15:00" });

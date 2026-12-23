@@ -322,12 +322,12 @@ export function PhdView() {
                 url: p.url,
                 funding: p.fullyFunded ? "full" : "unknown",
                 covers: p.covers,
-                ...(info?.stipend ? { stipendInfo: { ...info.stipend, basis: "unknown" as const } } : {}),
+                ...(info?.stipend ? { stipendInfo: { ...info.stipend } } : {}),
                 durationYears: info?.durationYears ?? null,
                 deadlines: (info?.deadlines ?? [])
                   .filter((d) => { const at = deadlineAt(d); return at !== null && new Date(at).getTime() > Date.now(); })
                   .map((d) => ({ ...d, id: crypto.randomUUID(), done: false })),
-                requirements: (info?.requirements ?? []).map((label) => ({ id: crypto.randomUUID(), label, status: "unknown" as const })),
+                requirements: (info?.requirements ?? []).map((r) => ({ id: crypto.randomUUID(), label: r[lang], status: "unknown" as const })),
                 notes: [p.note[lang], ...(info?.facts ?? []).map((x) => `• ${x.text[lang]} (${x.source})`)].join("\n"),
               });
             }}

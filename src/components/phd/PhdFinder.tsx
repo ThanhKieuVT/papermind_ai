@@ -5,10 +5,11 @@ import type { GroupAuthor, ResearchGroups } from "@/lib/api/groups";
 import { PHD_COUNTRIES, portalLinks } from "@/lib/phd/portals";
 import { suggestTopic } from "@/lib/phd/spell";
 import { matchProgrammes, type Programme } from "@/lib/phd/programmes";
-import { FACT_KINDS, INFO_CHECKED, PROGRAMME_INFO, type Fact } from "@/lib/phd/programmeInfo";
-import { deadlineAt } from "@/lib/phd/schedule";
+import { FACT_KINDS, INFO_CHECKED, PROGRAMME_INFO, type Fact, type KnownDeadline } from "@/lib/phd/programmeInfo";
+import { deadlineAt, formatMoney, monthlyStipend } from "@/lib/phd/schedule";
+import { formatVnd, toVnd } from "@/lib/fx/rates";
 import type { PhdText } from "@/lib/phd/i18n";
-import { VndLine, type Fx } from "@/components/phd/Fx";
+import type { Fx } from "@/components/phd/Fx";
 import { Alert, Button, Card, Spinner, cx, inputClass, labelClass } from "@/components/ui/primitives";
 import { IconExternal, IconSearch } from "@/components/ui/icons";
 
@@ -22,43 +23,139 @@ function countryName(code: string, locale: string): string {
 
 type GroupsState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ResearchGroups };
 
-function ProgrammeFacts({ p, t, fx, lang, now }: { p: Programme; t: PhdText; fx: Fx; lang: "en" | "vi"; now: Date | null }) {
+const SINGLE_INSTITUTION = new Set(["ista", "kaust", "oist", "mbzuai", "cls", "imprs-is"]);
+
+function nextOpenDeadline(id: string, now: Date | null): { d: KnownDeadline; at: string } | undefined {
+  if (!now) return undefined;
+  return (PROGRAMME_INFO[id]?.deadlines ?? [])
+    .filter((d) => d.kind === "application" || d.kind === "references")
+    .map((d) => ({ d, at: deadlineAt(d) }))
+    .filter((x): x is { d: KnownDeadline; at: string } => x.at !== null && new Date(x.at).getTime() > now.getTime())
+    .sort((a, b) => a.at.localeCompare(b.at))[0];
+}
+
+function Tile({ label, children, tone = "plain" }: { label: string; children: React.ReactNode; tone?: "plain" | "money" | "open" }) {
+  return (
+    <div
+      className={cx(
+        "rounded-lg px-2.5 py-2",
+        tone === "money" && "bg-[#eef1e6] dark:bg-[#252b1f]",
+        tone === "open" && "bg-amber-50 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:ring-amber-900",
+        tone === "plain" && "bg-stone-50 dark:bg-stone-800/60",
+      )}
+    >
+      <dt className="text-[11px] font-medium uppercase tracking-wide text-stone-400">{label}</dt>
+      <dd className="mt-0.5 text-sm leading-snug text-stone-800 dark:text-stone-100">{children}</dd>
+    </div>
+  );
+}
+
+function ConfirmTag({ t }: { t: PhdText }) {
+  return <span title={t.finder.toConfirmHint} className="ml-1 whitespace-nowrap rounded-full bg-stone-200/70 px-1.5 py-0.5 text-[10px] font-normal text-stone-500 dark:bg-stone-700 dark:text-stone-300">{t.finder.toConfirm}</span>;
+}
+
+function ProgrammeCard({ p, t, fx, lang, now, place, onTrack }: { p: Programme; t: PhdText; fx: Fx; lang: "en" | "vi"; now: Date | null; place: string; onTrack: (p: Programme) => void }) {
   const f = t.finder;
   const info = PROGRAMME_INFO[p.id];
-  if (!info || info.facts.length === 0) return <p className="mt-2 text-xs text-stone-400">{f.noInfo}</p>;
-  const facts = [...info.facts].sort((a, b) => FACT_KINDS.indexOf(a.kind) - FACT_KINDS.indexOf(b.kind));
-  const next = now
-    ? (info.deadlines ?? [])
-        .map((d) => ({ d, at: deadlineAt(d) }))
-        .filter((x): x is { d: (typeof x)["d"]; at: string } => x.at !== null && new Date(x.at).getTime() > now.getTime())
-        .sort((a, b) => a.at.localeCompare(b.at))[0]
-    : undefined;
-  const days = next ? Math.ceil((new Date(next.at).getTime() - (now?.getTime() ?? 0)) / 86_400_000) : 0;
+  const [open, setOpen] = useState(false);
+  const next = nextOpenDeadline(p.id, now);
+  const days = next && now ? Math.ceil((new Date(next.at).getTime() - now.getTime()) / 86_400_000) : 0;
+  const fmtDate = (d: string) => new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(new Date(`${d}T12:00:00`));
+
+  const st = info?.stipend;
+  const monthly = st ? monthlyStipend({ ...st }) : null;
+  const lo = st && monthly ? toVnd(monthly.min, st.currency, fx.state.rates, fx.overrides) : null;
+  const hi = st && monthly?.max != null ? toVnd(monthly.max, st.currency, fx.state.rates, fx.overrides) : null;
+  const original = st ? formatMoney(st.amount, st.currency, t.locale) + (st.amountMax ? ` – ${formatMoney(st.amountMax, st.currency, t.locale)}` : "") + ` ${t.money.period[st.period]}` : "";
+  const facts = info ? [...info.facts].sort((a, b) => FACT_KINDS.indexOf(a.kind) - FACT_KINDS.indexOf(b.kind)) : [];
+
   return (
-    <div className="mt-2 space-y-1.5">
-      {next && (
-        <p className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900">
-          ⏰ {f.nextDeadline(t.kind[next.d.kind], days)} · {new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(new Date(`${next.d.date}T12:00:00`))}
-        </p>
-      )}
-      <dl className="space-y-1.5 text-sm">
-        {facts.map((fact: Fact, i) => (
-          <div key={i} className="grid grid-cols-[6.5rem_1fr] gap-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">{f.factKind[fact.kind]}</dt>
-            <dd className="text-stone-700 dark:text-stone-200">
-              {fact.text[lang]}{" "}
-              <a href={fact.source} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-xs text-brand-700 hover:underline dark:text-brand-300">[{f.source}]</a>
-              {!fact.official && (
-                <span title={f.toConfirmHint} className="ml-1 whitespace-nowrap rounded-full bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-500 dark:bg-stone-800 dark:text-stone-400">{f.toConfirm}</span>
-              )}
-              {fact.kind === "money" && info.stipend && fact === facts.find((x) => x.kind === "money") && (
-                <VndLine info={{ ...info.stipend, basis: "unknown" }} years={info.durationYears ?? null} fx={fx} t={t} className="mt-0.5 text-xs" />
-              )}
-            </dd>
-          </div>
-        ))}
+    <li className="flex flex-col rounded-xl p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
+      <p className="font-semibold text-stone-900 dark:text-white">{p.name}</p>
+      <p className="text-xs text-stone-500">{p.provider} · {place}</p>
+
+      <dl className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Tile label={f.sumMoney} tone="money">
+          {st ? (
+            <>
+              <span className="font-semibold text-[#4a5539] dark:text-[#c5cdb1]">
+                {lo ? `≈ ${formatVnd(lo.vnd, t.locale)}${hi ? ` – ${formatVnd(hi.vnd, t.locale)}` : ""}` : original}
+              </span>
+              {lo && <span className="block text-xs text-stone-500">{original}{st.basis === "gross" ? ` · ${t.money.basis.gross}` : ""}</span>}
+              {info?.stipendSource?.note && <span className="block text-xs text-stone-500">{info.stipendSource.note[lang]}</span>}
+              {info?.stipendSource && !info.stipendSource.official && <ConfirmTag t={t} />}
+            </>
+          ) : info?.payText ? (
+            <span className="text-stone-700 dark:text-stone-200">{info.payText[lang]}</span>
+          ) : (
+            <span className="text-stone-500">{f.notPublished}</span>
+          )}
+        </Tile>
+        <Tile label={f.sumRank}>
+          {info?.ranking ? (
+            <>
+              <a href={info.ranking.source} target="_blank" rel="noopener noreferrer" className="hover:underline">{info.ranking.text[lang]}</a>
+              {!info.ranking.official && <ConfirmTag t={t} />}
+            </>
+          ) : (
+            <span className="text-stone-500">{SINGLE_INSTITUTION.has(p.id) ? f.rankNone : f.rankByUni}</span>
+          )}
+        </Tile>
+        <Tile label={f.sumDeadline} tone={next ? "open" : "plain"}>
+          {next ? (
+            <span className="font-semibold text-amber-800 dark:text-amber-200">
+              ⏰ {fmtDate(next.d.date)}
+              <span className="block text-xs font-normal">{f.nextDeadline(t.kind[next.d.kind], days)}</span>
+            </span>
+          ) : (
+            <span className="text-stone-600 dark:text-stone-300">{info?.window[lang] ?? f.noInfo}</span>
+          )}
+        </Tile>
       </dl>
-    </div>
+
+      {info?.requirements && info.requirements.length > 0 && (
+        <div className="mt-2.5">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-stone-400">{f.sumReqs}</p>
+          <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+            {info.requirements.map((r) => <span key={r.en} className="rounded-md bg-sky-50 px-2 py-0.5 text-sky-800 ring-1 ring-inset ring-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:ring-sky-900">{r[lang]}</span>)}
+          </p>
+        </div>
+      )}
+
+      <p className="mt-2.5 flex flex-wrap gap-1.5 text-xs">
+        <span className="rounded-full bg-[#e9ecdf] px-2 py-0.5 font-medium text-[#3d4432] dark:bg-[#2a3022] dark:text-[#dfe4d2]">{p.fullyFunded ? f.fullyFunded : f.partlyFunded}</span>
+        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600 dark:bg-stone-800 dark:text-stone-300">{f.fit[p.field]}</span>
+        {p.covers.map((c) => <span key={c} className="rounded-full px-2 py-0.5 text-stone-500 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">✓ {t.money.cover[c]}</span>)}
+      </p>
+      <p className="mt-2 flex-1 text-sm text-stone-600 dark:text-stone-300">{p.note[lang]}</p>
+
+      {facts.length > 0 && (
+        <div className="mt-2">
+          <button type="button" aria-expanded={open} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setOpen((v) => !v)}>
+            {open ? `▴ ${f.hideDetails}` : `▾ ${f.details(facts.length)}`}
+          </button>
+          {open && (
+            <dl className="mt-2 space-y-1.5 border-t border-stone-100 pt-2 text-sm dark:border-stone-800">
+              {facts.map((fact: Fact, i) => (
+                <div key={i} className="grid grid-cols-[6rem_1fr] gap-2">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">{f.factKind[fact.kind]}</dt>
+                  <dd className="text-stone-700 dark:text-stone-200">
+                    {fact.text[lang]}{" "}
+                    <a href={fact.source} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-xs text-brand-700 hover:underline dark:text-brand-300">[{f.source}]</a>
+                    {!fact.official && <ConfirmTag t={t} />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      )}
+
+      <p className="mt-2.5 flex items-center gap-3 text-xs">
+        <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300">{f.official} <IconExternal size={13} /></a>
+        <Button size="sm" variant="secondary" onClick={() => onTrack(p)}>+ {f.track}</Button>
+      </p>
+    </li>
   );
 }
 
@@ -139,7 +236,9 @@ export function PhdFinder({ t, fx, initialTopic, onSave, onPaste, onTrack }: { t
       {query && (
         <>
           {(() => {
-            const programmes = matchProgrammes(suggestion ?? query.topic, query.country || null);
+            const matched = matchProgrammes(suggestion ?? query.topic, query.country || null);
+            // Programmes with a deadline still open come first (stable within each group).
+            const programmes = [...matched.filter((p) => nextOpenDeadline(p.id, now)), ...matched.filter((p) => !nextOpenDeadline(p.id, now))];
             const shown = allProgrammes ? programmes : programmes.slice(0, 6);
             return (
               <div className="mt-5">
@@ -147,21 +246,7 @@ export function PhdFinder({ t, fx, initialTopic, onSave, onPaste, onTrack }: { t
                 <p className="mt-1 text-xs text-stone-400">{programmes.length ? f.scholarshipsHint : f.scholarshipsNone}</p>
                 <ul className="mt-3 grid gap-3 md:grid-cols-2">
                   {shown.map((p) => (
-                    <li key={p.id} className="flex flex-col rounded-xl p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
-                      <p className="font-semibold text-stone-900 dark:text-white">{p.name}</p>
-                      <p className="text-xs text-stone-500">{p.provider} · {p.countries.map((c) => (c === "EU" ? (lang === "vi" ? "châu Âu" : "Europe") : name(c))).join(", ")}</p>
-                      <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">{p.note[lang]}</p>
-                      <div className="flex-1"><ProgrammeFacts p={p} t={t} fx={fx} lang={lang} now={now} /></div>
-                      <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                        <span className="rounded-full bg-[#e9ecdf] px-2 py-0.5 font-medium text-[#3d4432] dark:bg-[#2a3022] dark:text-[#dfe4d2]">{p.fullyFunded ? f.fullyFunded : f.partlyFunded}</span>
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600 dark:bg-stone-800 dark:text-stone-300">{f.fit[p.field]}</span>
-                        {p.covers.map((c) => <span key={c} className="rounded-full px-2 py-0.5 text-stone-500 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">✓ {t.money.cover[c]}</span>)}
-                      </p>
-                      <p className="mt-2 flex items-center gap-3 text-xs">
-                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300">{f.official} <IconExternal size={13} /></a>
-                        <Button size="sm" variant="secondary" onClick={() => onTrack(p)}>+ {f.track}</Button>
-                      </p>
-                    </li>
+                    <ProgrammeCard key={p.id} p={p} t={t} fx={fx} lang={lang} now={now} onTrack={onTrack} place={p.countries.map((c) => (c === "EU" ? (lang === "vi" ? "châu Âu" : "Europe") : name(c))).join(", ")} />
                   ))}
                 </ul>
                 {programmes.length > 6 && (
