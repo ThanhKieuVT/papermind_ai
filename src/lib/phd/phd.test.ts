@@ -207,4 +207,25 @@ describe("scholarship programmes", () => {
     expect(PROGRAMMES.every((p) => p.url.startsWith("https://") && p.note.vi && p.note.en)).toBe(true);
     expect(new Set(PROGRAMMES.map((p) => p.id)).size).toBe(PROGRAMMES.length);
   });
+
+  it("gives every programme sourced, bilingual facts with valid deadlines", async () => {
+    const { PROGRAMMES } = await import("@/lib/phd/programmes");
+    const { PROGRAMME_INFO, FACT_KINDS } = await import("@/lib/phd/programmeInfo");
+    const { deadlineAt } = await import("@/lib/phd/schedule");
+    const ids = new Set(PROGRAMMES.map((p) => p.id));
+    expect(Object.keys(PROGRAMME_INFO).every((id) => ids.has(id))).toBe(true);
+    for (const p of PROGRAMMES) {
+      const info = PROGRAMME_INFO[p.id];
+      expect(info?.facts.length, p.id).toBeGreaterThan(0);
+      for (const fact of info!.facts) {
+        expect(FACT_KINDS).toContain(fact.kind);
+        expect(fact.source.startsWith("https://"), p.id).toBe(true);
+        expect(fact.text.en.length > 10 && fact.text.vi.length > 10, p.id).toBe(true);
+      }
+      for (const d of info!.deadlines ?? []) expect(deadlineAt(d), `${p.id} ${d.date}`).not.toBeNull();
+      if (info!.stipend) expect(info!.stipend.amount).toBeGreaterThan(0);
+    }
+    expect(PROGRAMME_INFO.kaust!.deadlines![0]!.date).toBe("2027-01-03");
+    expect(PROGRAMME_INFO.ista!.deadlines![0]).toMatchObject({ date: "2027-01-08", time: "15:00" });
+  });
 });

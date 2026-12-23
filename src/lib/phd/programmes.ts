@@ -1,7 +1,7 @@
 /**
  * Well-known PhD scholarship and funded-programme schemes, curated by hand with official links
- * (checked December 2026). Only stable facts are listed: deadlines and amounts change every year
- * and must be read on the official page.
+ * (checked December 2026). Per-programme deadlines, amounts and conditions, each with its source,
+ * live in programmeInfo.ts.
  */
 import type { Cover } from "@/lib/phd/types";
 
@@ -33,7 +33,7 @@ export const PROGRAMMES: Programme[] = [
   },
   {
     id: "cls", name: "Max Planck ETH Center for Learning Systems", provider: "Max Planck Society · ETH Zürich", countries: ["DE", "CH"], field: "cs", fullyFunded: true, covers: [],
-    url: "https://learning-systems.org/",
+    url: "https://learning-systems.org/apply",
     note: { en: "Co-supervised PhD between Max Planck institutes and ETH Zürich in learning systems.", vi: "PhD đồng hướng dẫn giữa các viện Max Planck và ETH Zürich về hệ thống học máy." },
   },
   {
@@ -43,17 +43,17 @@ export const PROGRAMMES: Programme[] = [
   },
   {
     id: "kaust", name: "KAUST Fellowship", provider: "King Abdullah University of Science and Technology", countries: ["SA"], field: "stem", fullyFunded: true, covers: ["tuition", "housing", "insurance", "travel"],
-    url: "https://www.kaust.edu.sa/en/study/financial-aid",
+    url: "https://admissions.kaust.edu.sa/fees-funding",
     note: { en: "All admitted students receive the fellowship; strong in computer science and engineering.", vi: "Mọi sinh viên trúng tuyển đều nhận fellowship; mạnh về khoa học máy tính và kỹ thuật." },
   },
   {
     id: "ista", name: "ISTA Graduate School", provider: "Institute of Science and Technology Austria", countries: ["AT"], field: "stem", fullyFunded: true, covers: [],
-    url: "https://ista.ac.at/en/education/",
+    url: "https://phd.ista.ac.at/phd-application-admission/",
     note: { en: "Interdisciplinary PhD with lab rotations in the first year; includes computer science.", vi: "PhD liên ngành, năm đầu luân chuyển qua các lab; có khoa học máy tính." },
   },
   {
     id: "oist", name: "OIST Graduate University PhD", provider: "Okinawa Institute of Science and Technology", countries: ["JP"], field: "stem", fullyFunded: true, covers: ["tuition"],
-    url: "https://admissions.oist.jp/",
+    url: "https://www.oist.jp/admissions",
     note: { en: "English-language 5-year PhD in Okinawa with financial support for admitted students.", vi: "PhD 5 năm bằng tiếng Anh ở Okinawa, có hỗ trợ tài chính cho người trúng tuyển." },
   },
   {
@@ -73,12 +73,12 @@ export const PROGRAMMES: Programme[] = [
   },
   {
     id: "swiss", name: "Swiss Government Excellence Scholarships", provider: "Swiss Confederation (SERI)", countries: ["CH"], field: "any", fullyFunded: true, covers: ["tuition", "insurance"],
-    url: "https://www.sbfi.admin.ch/sbfi/en/home/education/scholarships-and-grants/swiss-government-excellence-scholarships.html",
+    url: "https://www.sbfi.admin.ch/scholarships_en",
     note: { en: "For doctoral and postdoctoral research at Swiss universities; applied through the Swiss embassy.", vi: "Cho nghiên cứu sinh và postdoc tại các trường ở Thuỵ Sĩ; nộp qua Đại sứ quán Thuỵ Sĩ." },
   },
   {
     id: "eiffel", name: "Eiffel Excellence Scholarship", provider: "Campus France", countries: ["FR"], field: "any", fullyFunded: false, covers: ["travel", "insurance"],
-    url: "https://www.campusfrance.org/en/eiffel-scholarship-program-of-excellence",
+    url: "https://www.campusfrance.org/en/the-france-excellence-eiffel-scholarship-program",
     note: { en: "French government scholarship for master's and PhD; French institutions apply on the candidate's behalf.", vi: "Học bổng Chính phủ Pháp cho thạc sĩ và tiến sĩ; trường ở Pháp nộp hồ sơ thay ứng viên." },
   },
   {
@@ -112,9 +112,9 @@ export const PROGRAMMES: Programme[] = [
     note: { en: "Awarded by each Australian university to research students; apply with your PhD application.", vi: "Do từng trường ở Úc cấp cho nghiên cứu sinh; nộp cùng hồ sơ PhD." },
   },
   {
-    id: "fulbright", name: "Fulbright Foreign Student Program", provider: "U.S. Department of State", countries: ["US"], field: "any", fullyFunded: true, covers: ["tuition", "travel", "insurance"],
-    url: "https://foreign.fulbrightonline.org/",
-    note: { en: "U.S. government scholarship for graduate study; applied through the Fulbright office in Vietnam.", vi: "Học bổng Chính phủ Mỹ cho sau đại học; nộp qua văn phòng Fulbright tại Việt Nam." },
+    id: "fulbright", name: "Fulbright Visiting Student Researcher (Vietnam)", provider: "U.S. Mission Vietnam · Fulbright", countries: ["US"], field: "stem", fullyFunded: true, covers: ["travel", "insurance"],
+    url: "https://vn.usembassy.gov/fulbright-vietnamese-visiting-student-researcher-program/",
+    note: { en: "For PhD students already enrolled in Vietnam: 6–10 months of research at a U.S. university.", vi: "Cho nghiên cứu sinh đang học tại Việt Nam: 6–10 tháng nghiên cứu tại một trường ở Mỹ." },
   },
   {
     id: "vinif", name: "VinIF PhD scholarship", provider: "Vingroup Innovation Foundation", countries: ["VN"], field: "any", fullyFunded: false, covers: [],

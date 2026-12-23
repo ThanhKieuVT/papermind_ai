@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePhdOffers } from "@/hooks/usePhd";
 import { useNow } from "@/hooks/useVenues";
-import { PHD_GROUP_ORDER, formatMoney, groupStatuses, matchesText, monthlyStipend, offerStatus, requirementSummary, type OfferStatus } from "@/lib/phd/schedule";
+import { PHD_GROUP_ORDER, deadlineAt, formatMoney, groupStatuses, matchesText, monthlyStipend, offerStatus, requirementSummary, type OfferStatus } from "@/lib/phd/schedule";
 import { offerEvents } from "@/lib/phd/calendar";
 import { PHD_TEXT, type PhdText } from "@/lib/phd/i18n";
 import type { PhdOffer, PhdStatus } from "@/lib/phd/types";
@@ -20,6 +20,7 @@ import { Countdown } from "@/components/venues/VenueParts";
 import { PhdForm, emptyOffer } from "@/components/phd/PhdForm";
 import { FxPanel, VndLine, type Fx } from "@/components/phd/Fx";
 import { PhdFinder } from "@/components/phd/PhdFinder";
+import { PROGRAMME_INFO } from "@/lib/phd/programmeInfo";
 import { useFxOverrides, useFxRates } from "@/hooks/useFx";
 
 const TZ_KEY = "papermind:venue-timezone";
@@ -301,6 +302,7 @@ export function PhdView() {
           {visible.length === 0 && text.trim() && <Alert tone="info" className="mb-4">{t.finder.noSaved(text.trim())}</Alert>}
           <PhdFinder
             t={t}
+            fx={fx}
             initialTopic={visible.length === 0 ? text.trim() : ""}
             onSave={(a) => {
               setIsNew(true);
@@ -311,6 +313,7 @@ export function PhdView() {
               setIsNew(true);
               setPasteText("");
               const base = emptyOffer(t);
+              const info = PROGRAMME_INFO[p.id];
               setEditing({
                 ...base,
                 university: p.provider,
@@ -319,7 +322,13 @@ export function PhdView() {
                 url: p.url,
                 funding: p.fullyFunded ? "full" : "unknown",
                 covers: p.covers,
-                notes: p.note[lang],
+                ...(info?.stipend ? { stipendInfo: { ...info.stipend, basis: "unknown" as const } } : {}),
+                durationYears: info?.durationYears ?? null,
+                deadlines: (info?.deadlines ?? [])
+                  .filter((d) => { const at = deadlineAt(d); return at !== null && new Date(at).getTime() > Date.now(); })
+                  .map((d) => ({ ...d, id: crypto.randomUUID(), done: false })),
+                requirements: (info?.requirements ?? []).map((label) => ({ id: crypto.randomUUID(), label, status: "unknown" as const })),
+                notes: [p.note[lang], ...(info?.facts ?? []).map((x) => `• ${x.text[lang]} (${x.source})`)].join("\n"),
               });
             }}
             onPaste={(text) => {

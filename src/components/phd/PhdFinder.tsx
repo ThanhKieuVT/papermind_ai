@@ -5,7 +5,10 @@ import type { GroupAuthor, ResearchGroups } from "@/lib/api/groups";
 import { PHD_COUNTRIES, portalLinks } from "@/lib/phd/portals";
 import { suggestTopic } from "@/lib/phd/spell";
 import { matchProgrammes, type Programme } from "@/lib/phd/programmes";
+import { FACT_KINDS, INFO_CHECKED, PROGRAMME_INFO, type Fact } from "@/lib/phd/programmeInfo";
+import { deadlineAt } from "@/lib/phd/schedule";
 import type { PhdText } from "@/lib/phd/i18n";
+import { VndLine, type Fx } from "@/components/phd/Fx";
 import { Alert, Button, Card, Spinner, cx, inputClass, labelClass } from "@/components/ui/primitives";
 import { IconExternal, IconSearch } from "@/components/ui/icons";
 
@@ -19,7 +22,47 @@ function countryName(code: string, locale: string): string {
 
 type GroupsState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ResearchGroups };
 
-export function PhdFinder({ t, initialTopic, onSave, onPaste, onTrack }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void; onPaste: (text: string) => void; onTrack: (p: Programme) => void }) {
+function ProgrammeFacts({ p, t, fx, lang, now }: { p: Programme; t: PhdText; fx: Fx; lang: "en" | "vi"; now: Date | null }) {
+  const f = t.finder;
+  const info = PROGRAMME_INFO[p.id];
+  if (!info || info.facts.length === 0) return <p className="mt-2 text-xs text-stone-400">{f.noInfo}</p>;
+  const facts = [...info.facts].sort((a, b) => FACT_KINDS.indexOf(a.kind) - FACT_KINDS.indexOf(b.kind));
+  const next = now
+    ? (info.deadlines ?? [])
+        .map((d) => ({ d, at: deadlineAt(d) }))
+        .filter((x): x is { d: (typeof x)["d"]; at: string } => x.at !== null && new Date(x.at).getTime() > now.getTime())
+        .sort((a, b) => a.at.localeCompare(b.at))[0]
+    : undefined;
+  const days = next ? Math.ceil((new Date(next.at).getTime() - (now?.getTime() ?? 0)) / 86_400_000) : 0;
+  return (
+    <div className="mt-2 space-y-1.5">
+      {next && (
+        <p className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900">
+          ⏰ {f.nextDeadline(t.kind[next.d.kind], days)} · {new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(new Date(`${next.d.date}T12:00:00`))}
+        </p>
+      )}
+      <dl className="space-y-1.5 text-sm">
+        {facts.map((fact: Fact, i) => (
+          <div key={i} className="grid grid-cols-[6.5rem_1fr] gap-2">
+            <dt className="text-xs font-medium uppercase tracking-wide text-stone-400">{f.factKind[fact.kind]}</dt>
+            <dd className="text-stone-700 dark:text-stone-200">
+              {fact.text[lang]}{" "}
+              <a href={fact.source} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-xs text-brand-700 hover:underline dark:text-brand-300">[{f.source}]</a>
+              {!fact.official && (
+                <span title={f.toConfirmHint} className="ml-1 whitespace-nowrap rounded-full bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-500 dark:bg-stone-800 dark:text-stone-400">{f.toConfirm}</span>
+              )}
+              {fact.kind === "money" && info.stipend && fact === facts.find((x) => x.kind === "money") && (
+                <VndLine info={{ ...info.stipend, basis: "unknown" }} years={info.durationYears ?? null} fx={fx} t={t} className="mt-0.5 text-xs" />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export function PhdFinder({ t, fx, initialTopic, onSave, onPaste, onTrack }: { t: PhdText; fx: Fx; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void; onPaste: (text: string) => void; onTrack: (p: Programme) => void }) {
   const f = t.finder;
   const [topic, setTopic] = useState(initialTopic);
   const [country, setCountry] = useState("");
@@ -27,6 +70,8 @@ export function PhdFinder({ t, initialTopic, onSave, onPaste, onTrack }: { t: Ph
   const [groups, setGroups] = useState<GroupsState>({ status: "idle" });
   const [pasted, setPasted] = useState("");
   const [allProgrammes, setAllProgrammes] = useState(false);
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => setNow(new Date()), []);
   const lang = t.locale.startsWith("vi") ? "vi" : "en";
   const suggestion = query ? suggestTopic(query.topic) : null;
   const runWith = (value: string) => {
@@ -105,7 +150,8 @@ export function PhdFinder({ t, initialTopic, onSave, onPaste, onTrack }: { t: Ph
                     <li key={p.id} className="flex flex-col rounded-xl p-3 ring-1 ring-inset ring-stone-200 dark:ring-stone-700">
                       <p className="font-semibold text-stone-900 dark:text-white">{p.name}</p>
                       <p className="text-xs text-stone-500">{p.provider} · {p.countries.map((c) => (c === "EU" ? (lang === "vi" ? "châu Âu" : "Europe") : name(c))).join(", ")}</p>
-                      <p className="mt-1.5 flex-1 text-sm text-stone-600 dark:text-stone-300">{p.note[lang]}</p>
+                      <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">{p.note[lang]}</p>
+                      <div className="flex-1"><ProgrammeFacts p={p} t={t} fx={fx} lang={lang} now={now} /></div>
                       <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
                         <span className="rounded-full bg-[#e9ecdf] px-2 py-0.5 font-medium text-[#3d4432] dark:bg-[#2a3022] dark:text-[#dfe4d2]">{p.fullyFunded ? f.fullyFunded : f.partlyFunded}</span>
                         <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600 dark:bg-stone-800 dark:text-stone-300">{f.fit[p.field]}</span>
@@ -123,6 +169,7 @@ export function PhdFinder({ t, initialTopic, onSave, onPaste, onTrack }: { t: Ph
                     {allProgrammes ? f.showLess : f.showAll(programmes.length)}
                   </button>
                 )}
+                {programmes.length > 0 && <p className="mt-2 text-xs text-stone-400">{f.checked(new Intl.DateTimeFormat(t.locale, { dateStyle: "long" }).format(new Date(`${INFO_CHECKED}T12:00:00`)))}</p>}
               </div>
             );
           })()}
