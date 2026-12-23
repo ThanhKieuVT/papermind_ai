@@ -190,6 +190,7 @@ export function PhdView() {
   const [showClosed, setShowClosed] = useState(false);
   const [editing, setEditing] = useState<PhdOffer | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const fxState = useFxRates();
   const [overrides, setOverride] = useFxOverrides();
@@ -262,7 +263,7 @@ export function PhdView() {
               </button>
             ))}
           </div>
-          <Button onClick={() => { setIsNew(true); setEditing(emptyOffer(t)); }}>+ {t.add}</Button>
+          <Button onClick={() => { setIsNew(true); setPasteText(""); setEditing(emptyOffer(t)); }}>+ {t.add}</Button>
         </div>
       </div>
 
@@ -303,12 +304,18 @@ export function PhdView() {
             initialTopic={visible.length === 0 ? text.trim() : ""}
             onSave={(a) => {
               setIsNew(true);
+              setPasteText("");
               setEditing({ ...emptyOffer(t), university: a.university, supervisor: a.supervisor, country: a.country, program: a.topic, notes: "" });
+            }}
+            onPaste={(text) => {
+              setIsNew(true);
+              setPasteText(text);
+              setEditing(emptyOffer(t));
             }}
           />
 
           {statuses.length === 0 && !text.trim() && (
-            <EmptyState title={t.emptyTitle} action={<Button onClick={() => { setIsNew(true); setEditing(emptyOffer(t)); }}>+ {t.add}</Button>}>{t.emptyBody}</EmptyState>
+            <EmptyState title={t.emptyTitle} action={<Button onClick={() => { setIsNew(true); setPasteText(""); setEditing(emptyOffer(t)); }}>+ {t.add}</Button>}>{t.emptyBody}</EmptyState>
           )}
 
           {state.offers.some((o) => o.stipendInfo.amount !== null) && <FxPanel offers={state.offers} fx={fx} onOverride={setOverride} t={t} />}
@@ -349,7 +356,7 @@ export function PhdView() {
       )}
 
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title={isNew ? t.form.titleAdd : t.form.titleEdit} wide>
-        {editing && <PhdForm key={editing.id} initial={editing} t={t} fx={fx} onSave={save} onCancel={() => setEditing(null)} />}
+        {editing && <PhdForm key={editing.id} initial={editing} t={t} fx={fx} initialPaste={isNew ? pasteText : ""} onSave={save} onCancel={() => setEditing(null)} />}
       </Dialog>
     </div>
   );

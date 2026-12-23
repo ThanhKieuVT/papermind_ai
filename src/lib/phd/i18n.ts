@@ -117,6 +117,12 @@ export const PHD_TEXT = {
       loading: "Looking up research groups…",
       noSaved: (text: string) => `No saved position matches “${text}”. Search for new ones below.`,
       byTopics: (topics: string) => `Matched by OpenAlex research topics: ${topics}.`,
+      didYouMean: "Did you mean",
+      fewResults: (n: number) => `Only ${n} matching paper${n === 1 ? "" : "s"} — check the spelling or try a broader topic.`,
+      foundOne: "Found a position you like?",
+      foundOneHint: "These lists show people and portals, not the positions themselves (the portals do not allow copying). Copy the announcement text from the portal and paste it here: the app reads the conditions, the allowance and the deadlines for you.",
+      pastePlaceholder: "Paste the PhD announcement here…",
+      read: "Read announcement",
     },
     form: {
       titleAdd: "Add PhD position",
@@ -156,6 +162,7 @@ export const PHD_TEXT = {
       durationFound: (n: number) => `Funded for ${n} years (click to use)`,
       ambiguous: "Could be read as month/day: check",
       added: "Added",
+      addAll: "Add all suggestions",
     },
     defaultChecklist: [
       "CV", "Statement of purpose / motivation letter", "Research proposal", "Transcripts & degree certificates",
@@ -277,6 +284,12 @@ export const PHD_TEXT = {
       loading: "Đang tìm các nhóm nghiên cứu…",
       noSaved: (text: string) => `Chưa có vị trí đã lưu nào khớp “${text}”. Tìm vị trí mới ở bên dưới.`,
       byTopics: (topics: string) => `Khớp theo chủ đề nghiên cứu của OpenAlex: ${topics}.`,
+      didYouMean: "Có phải ý bạn là",
+      fewResults: (n: number) => `Chỉ có ${n} bài khớp — hãy kiểm tra chính tả hoặc thử chủ đề rộng hơn.`,
+      foundOne: "Tìm được vị trí ưng ý?",
+      foundOneHint: "Danh sách ở đây là người và trang tuyển dụng, chưa phải từng vị trí (các trang đó không cho phép sao chép). Hãy copy nội dung thông báo trên trang đó rồi dán vào đây: app sẽ đọc giúp điều kiện nộp, tiền sinh hoạt và các hạn chót.",
+      pastePlaceholder: "Dán thông báo tuyển PhD vào đây…",
+      read: "Đọc thông báo",
     },
     form: {
       titleAdd: "Thêm vị trí PhD",
@@ -316,6 +329,7 @@ export const PHD_TEXT = {
       durationFound: (n: number) => `Tài trợ ${n} năm (bấm để dùng)`,
       ambiguous: "Có thể là tháng/ngày: hãy kiểm tra",
       added: "Đã thêm",
+      addAll: "Thêm tất cả gợi ý",
     },
     defaultChecklist: [
       "CV", "Thư động lực (SOP / motivation letter)", "Đề cương nghiên cứu", "Bảng điểm & bằng cấp",

@@ -42,16 +42,16 @@ const num = (v: string): number | null => {
 };
 const zoneLabel = (z: string) => ZONE_LABELS[z] ?? z.replace(/_/g, " ");
 
-export function PhdForm({ initial, t, fx, onSave, onCancel }: { initial: PhdOffer; t: PhdText; fx: Fx; onSave: (offer: PhdOffer) => Promise<void>; onCancel: () => void }) {
+export function PhdForm({ initial, t, fx, onSave, onCancel, initialPaste = "" }: { initial: PhdOffer; t: PhdText; fx: Fx; onSave: (offer: PhdOffer) => Promise<void>; onCancel: () => void; initialPaste?: string }) {
   const f = t.form;
   const m = t.money;
   const r = t.req;
   const [draft, setDraft] = useState<PhdOffer>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [paste, setPaste] = useState("");
-  const [candidates, setCandidates] = useState<DateCandidate[] | null>(null);
-  const [funding, setFunding] = useState<FundingCandidates | null>(null);
+  const [paste, setPaste] = useState(initialPaste);
+  const [candidates, setCandidates] = useState<DateCandidate[] | null>(() => (initialPaste ? extractDeadlineCandidates(initialPaste) : null));
+  const [funding, setFunding] = useState<FundingCandidates | null>(() => (initialPaste ? extractFunding(initialPaste) : null));
   const [newReq, setNewReq] = useState("");
   const [newItem, setNewItem] = useState("");
 
@@ -60,6 +60,31 @@ export function PhdForm({ initial, t, fx, onSave, onCancel }: { initial: PhdOffe
   const addReq = (label: string) =>
     setDraft((d) => (d.requirements.some((r) => r.label.toLowerCase() === label.toLowerCase()) ? d : { ...d, requirements: [...d.requirements, { id: newId(), label, status: "unknown" }] }));
   const monthly = monthlyStipend(draft.stipendInfo);
+  /** Applies every suggestion at once: all dates, the first amount, coverage, duration and conditions. */
+  const addAll = () =>
+    setDraft((d) => {
+      const deadlines = [...d.deadlines];
+      for (const c of candidates ?? []) {
+        if (!deadlines.some((x) => x.date === c.date && x.kind === c.kind)) {
+          deadlines.push({ id: newId(), kind: c.kind, label: "", date: c.date, time: c.time, timezone: c.timezone ?? DEFAULT_ZONE, done: false });
+        }
+      }
+      const requirements = [...d.requirements];
+      for (const r of funding?.requirements ?? []) {
+        if (!requirements.some((x) => x.label.toLowerCase() === r.label.toLowerCase())) requirements.push({ id: newId(), label: r.label, status: "unknown" });
+      }
+      const s0 = funding?.stipends[0];
+      return {
+        ...d,
+        deadlines,
+        requirements,
+        covers: [...new Set([...d.covers, ...(funding?.covers ?? [])])],
+        durationYears: d.durationYears ?? funding?.durationYears ?? null,
+        stipendInfo: d.stipendInfo.amount === null && s0 ? { amount: s0.amount, amountMax: s0.amountMax, currency: s0.currency, period: s0.period, basis: s0.basis } : d.stipendInfo,
+        funding: d.funding === "unknown" && /fully[- ]funded|toàn phần/i.test(paste) ? "full" : d.funding,
+        url: d.url ?? (/https?:\/\/\S+/.exec(paste)?.[0].replace(/[).,;]+$/, "") ?? null),
+      };
+    });
   const setDeadline = (id: string, patch: Partial<PhdDeadline>) =>
     set({ deadlines: draft.deadlines.map((d) => (d.id === id ? { ...d, ...patch } : d)) });
   const addDeadline = (d: Partial<PhdDeadline> = {}) =>
@@ -197,7 +222,7 @@ export function PhdForm({ initial, t, fx, onSave, onCancel }: { initial: PhdOffe
         </div>
       </fieldset>
 
-      <details className="rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
+      <details open={initialPaste ? true : undefined} className="rounded-xl bg-stone-50 p-4 dark:bg-stone-800/50">
         <summary className="cursor-pointer text-sm font-medium">{f.paste}</summary>
         <textarea
           aria-label={f.paste}
@@ -212,6 +237,9 @@ export function PhdForm({ initial, t, fx, onSave, onCancel }: { initial: PhdOffe
         </Button>
         {candidates && funding && candidates.length + funding.stipends.length + funding.requirements.length + funding.covers.length === 0 && (
           <p className="mt-2 text-sm text-stone-500">{f.noDates}</p>
+        )}
+        {((candidates?.length ?? 0) + (funding ? funding.stipends.length + funding.requirements.length + funding.covers.length + (funding.durationYears ? 1 : 0) : 0)) > 1 && (
+          <Button size="sm" className="mt-3" onClick={addAll}>✓ {f.addAll}</Button>
         )}
         {funding && <FundingSuggestions found={funding} t={t} draft={draft} onUseStipend={(c) => setDraft((d) => ({ ...d, stipendInfo: { amount: c.amount, amountMax: c.amountMax, currency: c.currency, period: c.period, basis: c.basis } }))} onAddReq={addReq} onCovers={(c) => set({ covers: [...new Set([...draft.covers, ...c])] })} onDuration={(n) => set({ durationYears: n })} />}
         {candidates && candidates.length > 0 && (

@@ -179,3 +179,15 @@ describe("PhD storage", () => {
     expect(loaded).toMatchObject({ id: "old", covers: [], requirements: [], durationYears: null, stipendInfo: { amount: null, period: "month" } });
   });
 });
+
+describe("topic spelling", () => {
+  it("suggests corrections for misspelled topic words and leaves correct ones alone", async () => {
+    const { suggestTopic } = await import("@/lib/phd/spell");
+    expect(suggestTopic("Computer sciensce")).toBe("Computer science");
+    expect(suggestTopic("compter vison")).toBe("computer vision");
+    expect(suggestTopic("natual langauge procesing")).toBe("natural language processing");
+    expect(suggestTopic("computer vision")).toBeNull();
+    expect(suggestTopic("LLM reasoning")).toBeNull();
+    expect(suggestTopic("Zebrafish")).toBeNull();
+  });
+});

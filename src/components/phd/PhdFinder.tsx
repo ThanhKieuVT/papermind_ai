@@ -3,8 +3,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { GroupAuthor, ResearchGroups } from "@/lib/api/groups";
 import { PHD_COUNTRIES, portalLinks } from "@/lib/phd/portals";
+import { suggestTopic } from "@/lib/phd/spell";
 import type { PhdText } from "@/lib/phd/i18n";
-import { Alert, Button, Card, Spinner, inputClass, labelClass } from "@/components/ui/primitives";
+import { Alert, Button, Card, Spinner, cx, inputClass, labelClass } from "@/components/ui/primitives";
 import { IconExternal, IconSearch } from "@/components/ui/icons";
 
 function countryName(code: string, locale: string): string {
@@ -17,12 +18,18 @@ function countryName(code: string, locale: string): string {
 
 type GroupsState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: ResearchGroups };
 
-export function PhdFinder({ t, initialTopic, onSave }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void }) {
+export function PhdFinder({ t, initialTopic, onSave, onPaste }: { t: PhdText; initialTopic: string; onSave: (a: { university: string; supervisor: string; country: string; topic: string }) => void; onPaste: (text: string) => void }) {
   const f = t.finder;
   const [topic, setTopic] = useState(initialTopic);
   const [country, setCountry] = useState("");
   const [query, setQuery] = useState<{ topic: string; country: string } | null>(null);
   const [groups, setGroups] = useState<GroupsState>({ status: "idle" });
+  const [pasted, setPasted] = useState("");
+  const suggestion = query ? suggestTopic(query.topic) : null;
+  const runWith = (value: string) => {
+    setTopic(value);
+    setQuery({ topic: value, country });
+  };
 
   useEffect(() => {
     if (initialTopic) setTopic(initialTopic);
@@ -74,6 +81,13 @@ export function PhdFinder({ t, initialTopic, onSave }: { t: PhdText; initialTopi
         <Button type="submit" disabled={topic.trim().length < 2}>{f.search}</Button>
       </form>
 
+      {suggestion && (
+        <p className="mt-3 text-sm">
+          {f.didYouMean}{" "}
+          <button type="button" className="font-semibold text-brand-700 underline dark:text-brand-300" onClick={() => runWith(suggestion)}>{suggestion}</button>?
+        </p>
+      )}
+
       {query && (
         <>
           <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-stone-400">{f.portals}</p>
@@ -87,6 +101,13 @@ export function PhdFinder({ t, initialTopic, onSave }: { t: PhdText; initialTopi
           </div>
           <p className="mt-1 text-xs text-stone-400">{f.portalsHint}</p>
 
+          <div className="mt-4 rounded-xl bg-[#f3f5ec] p-4 dark:bg-[#22271c]">
+            <p className="text-sm font-semibold">{f.foundOne}</p>
+            <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">{f.foundOneHint}</p>
+            <textarea aria-label={f.foundOne} maxLength={100_000} className={cx(inputClass, "mt-2 min-h-[90px]")} placeholder={f.pastePlaceholder} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+            <Button size="sm" className="mt-2" disabled={pasted.trim().length < 20} onClick={() => { onPaste(pasted); setPasted(""); }}>{f.read}</Button>
+          </div>
+
           <div className="mt-5">
             {groups.status === "loading" && <Spinner label={f.loading} />}
             {groups.status === "error" && <Alert tone="warning">{groups.message}</Alert>}
@@ -94,6 +115,7 @@ export function PhdFinder({ t, initialTopic, onSave }: { t: PhdText; initialTopi
               <>
                 <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{f.groups(groups.data.sinceYear)}</p>
                 <p className="mt-1 text-xs text-stone-400">{f.groupsHint}</p>
+                {groups.data.totalWorks < 100 && <Alert tone="warning" className="mt-2">{f.fewResults(groups.data.totalWorks)}</Alert>}
                 {groups.data.method === "topics" && <p className="mt-1 text-xs text-stone-400">{f.byTopics(groups.data.matchedTopics.join(", "))}</p>}
                 {groups.data.authors.length === 0 && groups.data.institutions.length === 0 ? (
                   <p className="mt-3 text-sm text-stone-500">{f.none}</p>
