@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DB_NAME, STORES, closeDb, openDb } from "@/lib/storage/db";
+import { DB_NAME, DB_VERSION, STORES, closeDb, openDb } from "@/lib/storage/db";
 import { deletePhoto, listPhotos, savePhoto, updateCaption, type StoredPhoto } from "@/lib/storage/photos";
 import { listLibrary } from "@/lib/storage/library";
 import { PhotoInputError, fitWithin, validatePhotoFile } from "@/lib/photos/process";
@@ -67,7 +67,7 @@ describe("photo gallery storage", () => {
     });
 
     const db = await openDb();
-    expect(db.version).toBe(2);
+    expect(db.version).toBe(DB_VERSION);
     expect(db.objectStoreNames.contains(STORES.photos)).toBe(true);
     const [entry] = await listLibrary();
     expect(entry?.notes).toBe("keep me");

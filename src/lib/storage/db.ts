@@ -3,13 +3,14 @@
  * browser profile; nothing is synchronized to a server.
  */
 export const DB_NAME = "papermind";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export const STORES = {
   library: "library",
   documents: "documents",
   study: "study",
   photos: "photos",
+  phd: "phd",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -41,6 +42,10 @@ export function openDb(): Promise<IDBDatabase> {
       // v2: personal photo gallery
       if (!db.objectStoreNames.contains(STORES.photos)) {
         db.createObjectStore(STORES.photos, { keyPath: "id" });
+      }
+      // v3: PhD applications and offers
+      if (!db.objectStoreNames.contains(STORES.phd)) {
+        db.createObjectStore(STORES.phd, { keyPath: "id" });
       }
     };
     request.onsuccess = () => {

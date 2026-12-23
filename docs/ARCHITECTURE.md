@@ -14,7 +14,7 @@ chunking + retrieval (select excerpts) ─ POST ──▶ /api/ai/study    ┘  
 ```
 
 * **PDFs never leave the browser.** Rendering and text extraction happen on the client. When the user clicks an AI action, only the *selected text excerpts* are sent.
-* **Personal data is stored only in the browser** (IndexedDB stores: `library`, `documents`, `study`, `photos`; schema v2). There is no database, no authentication, and no server-side file storage. This keeps everything serverless-compatible.
+* **Personal data is stored only in the browser** (IndexedDB stores: `library`, `documents`, `study`, `photos`, `phd`; schema v3). There is no database, no authentication, and no server-side file storage. This keeps everything serverless-compatible.
 * **AI credentials stay on the server.** `GEMINI_API_KEY` is read only in route handlers, through `lib/ai/provider.ts`.
 
 ## Source layout
@@ -33,6 +33,8 @@ chunking + retrieval (select excerpts) ─ POST ──▶ /api/ai/study    ┘  
 | `src/lib/compare/` | Comparison parsing, completeness, number verification, Markdown export |
 | `src/lib/study/` | Quiz scoring, rule-based generator, AI study parsing, types |
 | `src/lib/venues/` | Conference dataset types, normalization (timezone → UTC), deadline scheduling/estimates/filters, iCalendar export. Snapshot built by `scripts/sync-venues.ts` into `public/data/venues.json` |
+| `src/lib/phd/` | PhD tracker: types, deadline → UTC conversion (AoE / IANA, DST-aware), status/overdue/urgency grouping, date suggestions from pasted announcements, calendar events. Stored in the `phd` IndexedDB store via `src/lib/storage/phd.ts` (zod-validated, JSON export/import) |
+| `src/lib/fx/` | Reference exchange rates (ExchangeRate-API via `/api/fx`, zod-validated, server cache 6 h) and VND conversion; user-entered rates override them |
 | `src/lib/export/` | Markdown/JSON export helpers |
 | `src/components/*` | UI by feature (`papers`, `pdf`, `ai`, `compare`, `study`, `layout`, `ui`) |
 | `src/app/*` | Thin route files (pages and API handlers) |

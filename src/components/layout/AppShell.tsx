@@ -30,6 +30,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/reader", label: "PDF Reader", icon: IconBookOpen },
       { href: "/library", label: "My Library", icon: IconLibrary },
       { href: "/venues", label: "Venues & Deadlines", icon: IconCalendar },
+      { href: "/phd", label: "PhD Offers", icon: IconCap },
     ],
   },
   {

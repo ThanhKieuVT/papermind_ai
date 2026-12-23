@@ -6,6 +6,7 @@ import { setAccessToken, setUserGeminiKey } from "@/lib/api/client";
 import { useAiCredentials } from "@/components/ai/AiStatusNotice";
 import { STORES, dbClear } from "@/lib/storage/db";
 import { LIBRARY_CHANGED_EVENT, listLibrary } from "@/lib/storage/library";
+import { PHD_CHANGED_EVENT } from "@/lib/storage/phd";
 import { downloadText, libraryToJson } from "@/lib/export/markdown";
 import { Alert, Badge, Button, Card, PageHeader, Spinner, inputClass, labelClass } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/Toast";
@@ -25,9 +26,10 @@ export function SettingsView() {
   }, []);
 
   const clearAll = async () => {
-    if (!window.confirm("Delete ALL local data (library, notes, stored PDFs, study progress)? This cannot be undone.")) return;
-    await Promise.all([dbClear(STORES.library), dbClear(STORES.documents), dbClear(STORES.study)]);
+    if (!window.confirm("Delete ALL local data (library, notes, stored PDFs, study progress, PhD tracker)? This cannot be undone.")) return;
+    await Promise.all([dbClear(STORES.library), dbClear(STORES.documents), dbClear(STORES.study), dbClear(STORES.phd)]);
     window.dispatchEvent(new Event(LIBRARY_CHANGED_EVENT));
+    window.dispatchEvent(new Event(PHD_CHANGED_EVENT));
     notify("All local data deleted.", "info");
   };
 
@@ -95,7 +97,7 @@ export function SettingsView() {
         <Card className="lg:col-span-2">
           <h2 className="mb-3 font-semibold">Local data</h2>
           <p className="text-sm text-stone-600 dark:text-stone-300">
-            Library, notes, uploaded PDFs and study progress are stored only in this browser (IndexedDB) and are not synchronized across devices.
+            Library, notes, uploaded PDFs, study progress and the PhD tracker are stored only in this browser (IndexedDB) and are not synchronized across devices.
             {usage && <> Storage: {usage}.</>}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">

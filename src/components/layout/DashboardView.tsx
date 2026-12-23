@@ -9,6 +9,7 @@ import { listDecks } from "@/lib/storage/study";
 import { Alert, Badge, Card, Spinner } from "@/components/ui/primitives";
 import { formatAuthors } from "@/components/papers/PaperMeta";
 import { UpcomingDeadlines } from "@/components/venues/UpcomingDeadlines";
+import { PhdUpcoming } from "@/components/phd/PhdUpcoming";
 import { CatWithClover, Clover } from "@/components/ui/illustrations";
 import {
   IconArrowRight,
@@ -91,8 +92,9 @@ export function DashboardView() {
         ))}
       </section>
 
-      <div className="mb-8">
+      <div className="mb-8 grid gap-4 lg:grid-cols-2">
         <UpcomingDeadlines />
+        <PhdUpcoming />
       </div>
 
       <section aria-labelledby="quick-actions" className="mb-8">
